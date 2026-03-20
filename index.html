@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sport-Intensitäts-Planer</title>
+    <style>
+        body { font-family: -apple-system, system-ui, sans-serif; background: #121212; color: white; padding: 15px; }
+        .sport-container { max-width: 500px; margin: auto; background: #1e1e1e; padding: 20px; border-radius: 15px; border: 1px solid #333; }
+        h2 { color: #3498db; text-align: center; margin-top: 0; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 14px; margin-bottom: 5px; color: #aaa; }
+        select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #444; background: #2c2c2c; color: white; font-size: 16px; }
+        .hint-card { background: #1a2a3a; padding: 15px; border-radius: 10px; margin-top: 15px; border-left: 4px solid #3498db; line-height: 1.5; }
+        .warning-card { background: #442a1a; padding: 12px; border-radius: 10px; margin-top: 15px; border-left: 4px solid #e67e22; font-size: 13px; }
+        .type-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-bottom: 10px; text-transform: uppercase; }
+        .cardio { background: #2ecc71; color: black; }
+        .anaerob { background: #f1c40f; color: black; }
+        .disclaimer-box { background: #2c2c2c; padding: 15px; border-radius: 10px; border: 1px solid #e74c3c; margin-top: 20px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="sport-container">
+    <h2>🏃 Sport-Planer</h2>
+    
+    <div class="input-group">
+        <label>1. Therapie-Form / System:</label>
+        <select id="sport-system" onchange="updateSportHint()">
+            <option value="">-- Bitte wählen --</option>
+            <option value="pen">Pen-Therapie (ICT)</option>
+            <option value="op5">Omnipod 5</option>
+            <option value="ypso">Ypsopump (CamAPS FX)</option>
+            <option value="tslim">t:slim X2 (Control-IQ)</option>
+            <option value="med780">Medtronic 780G</option>
+            <option value="medtrum">Medtrum Nano (EasyLoop)</option>
+            <option value="dblg1">DBLG1 (Dana/Kaleido)</option>
+        </select>
+    </div>
+
+    <div class="input-group">
+        <label>2. Art der Bewegung:</label>
+        <select id="sport-type" onchange="updateSportHint()">
+            <option value="cardio">Ausdauer (Laufen, Rad, Schwimmen)</option>
+            <option value="strength">Kraft / Sprints / Wettkampf</option>
+        </select>
+    </div>
+
+    <div id="result-area" style="display:none;">
+        <div class="warning-card">
+            <strong>⚠️ Die 4-Stunden-Regel:</strong><br>
+            Liegt die letzte Mahlzeit weniger als 4 Stunden zurück? Reduziere den Mahlzeiten-Bolus vorab um 25-50%, da das aktive Insulin ("Bolus on Board") bei Sport extrem stark wirkt.
+        </div>
+
+        <div class="hint-card">
+            <div id="type-label" class="type-badge"></div>
+            <div id="system-text"></div>
+            <hr style="border: 0; border-top: 1px solid #333; margin: 10px 0;">
+            <div id="type-text" style="font-size: 13px; color: #ddd;"></div>
+        </div>
+
+        <div class="disclaimer-box">
+            <strong style="color: #e74c3c;">WICHTIGER HINWEIS:</strong><br>
+            Dies sind lediglich allgemeine Hinweise zur Orientierung. Diabetes reagiert individuell. Probiere alle Anpassungen **vorsichtig** aus und besprich sie zwingend vorab mit deinem **Diabetesteam**. 
+        </div>
+    </div>
+</div>
+
+<script>
+const systemHints = {
+    "pen": "<strong>Pen-Nutzer (ICT):</strong> Da Basalinsulin nicht gestoppt werden kann, muss Sport oft mit Zusatz-Kohlenhydraten (BE/KE) abgepuffert werden. Bei geplantem Sport das Basalinsulin am Vorabend oder Morgen nur nach ärztlicher Rücksprache reduzieren.",
+    "op5": "<strong>Omnipod 5:</strong> Aktiviere 'Aktivität' ca. 90 Min. vorher. Zielwert 150 mg/dl.",
+    "ypso": "<strong>Ypsopump (CamAPS):</strong> Nutze 'Ease-off'. Kann kurzfristig gestartet werden, erhöht den Zielwert und senkt die Aggressivität.",
+    "tslim": "<strong>t:slim X2:</strong> 'Sport-Aktivität' 1-2 Std. vorher starten. Zielwert 140-160 mg/dl.",
+    "med780": "<strong>Medtronic 780G:</strong> 'Temp. Zielwert' (150 mg/dl) ca. 1-2 Std. vor Belastung starten.",
+    "medtrum": "<strong>Medtrum Nano:</strong> Nutze den 'Sport-Modus' in der App. Erhöht den Zielwert.",
+    "dblg1": "<strong>DBLG1:</strong> Aktiviere 'Sport' am Mobilteil (Dauer/Intensität angeben)."
+};
+
+const typeHints = {
+    "cardio": {
+        "label": "Ausdauersport",
+        "class": "cardio",
+        "text": "<strong>Effekt:</strong> BZ sinkt meist stetig. <br><strong>Tipp:</strong> Starte mit ca. 120-140 mg/dl. Ggf. 1-2 BE/KE extra ohne Insulin vorab essen."
+    },
+    "strength": {
+        "label": "Kraftsport / Wettkampf",
+        "class": "anaerob",
+        "text": "<strong>Effekt:</strong> BZ kann kurzzeitig steigen. <br><strong>Tipp:</strong> Vorsicht mit Korrekturen direkt nach dem Sport (Gefahr des Muskelauffülleffekts nach 2-6 Stunden)."
+    }
+};
+
+function updateSportHint() {
+    const sys = document.getElementById('sport-system').value;
+    const type = document.getElementById('sport-type').value;
+    const resArea = document.getElementById('result-area');
+    
+    if (sys) {
+        resArea.style.display = 'block';
+        document.getElementById('system-text').innerHTML = systemHints[sys];
+        document.getElementById('type-label').innerText = typeHints[type].label;
+        document.getElementById('type-label').className = "type-badge " + typeHints[type].class;
+        document.getElementById('type-text').innerHTML = typeHints[type].text;
+    } else {
+        resArea.style.display = 'none';
+    }
+}
+</script>
+</body>
+</html>
